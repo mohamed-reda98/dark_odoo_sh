@@ -1,20 +1,123 @@
 # Odoo.sh Dark
 
-Chrome extension (MV3) that gives Odoo.sh a dark theme. Odoo.sh ships a dark navbar,
-branch sidebar, tab strip, log viewer and shell — and leaves every content pane white.
-This finishes the job in the palette the platform already uses.
+A Chrome extension (Manifest V3) that gives [Odoo.sh](https://www.odoo.sh) a dark theme.
 
-**Status: themed, toggled from the toolbar button.**
+## What it does
 
-## Install (unpacked)
+Odoo.sh is already half dark. The top navbar, the branch sidebar, the tab strip, the
+log viewer and the shell all ship dark from Odoo — and then every content pane in
+between stays white: the branch right panel, build cards, settings, status, history,
+the projects list, dialogs.
 
-1. `chrome://extensions` → enable **Developer mode**
-2. **Load unpacked** → select this folder
-3. Open any project on [odoo.sh](https://www.odoo.sh/project)
+The result is a UI that flips between `#22262C` and `#FFFFFF` as you move around it.
+This extension finishes the job, extending the palette Odoo.sh already uses down into
+the panes it left light, so the whole app is one consistent dark surface.
 
-## The switch
+It does **not** invent a new colour scheme. It reuses Odoo's own `sh-bg-blue-*` scale
+(`#22262C`, `#32373F`, `#3A404A`) with the existing teal `#00bab7` and Odoo purple
+`#714B67` accents — so the parts Odoo made dark and the parts this makes dark belong
+to the same design.
 
-Click the toolbar icon. There is no popup — the button *is* the switch. The crescent
+## Browser support
+
+This is a Manifest V3 extension built against the Chrome extension APIs
+(`chrome.storage.sync`, `chrome.action`, a background service worker).
+
+| Browser | Supported | Notes |
+|---|---|---|
+| **Google Chrome** | ✅ **120+** | The primary target. The floor is declared as `minimum_chrome_version` in the manifest. |
+| **Microsoft Edge** | ✅ 120+ | Chromium-based; install via `edge://extensions`. |
+| **Brave** | ✅ | Chromium-based; install via `brave://extensions`. |
+| **Opera / Vivaldi / Arc** | ✅ | Any Chromium build 120 or newer. |
+| **Firefox** | ❌ Not as-is | Would need porting — see below. |
+| **Safari** | ❌ Not as-is | Safari cannot load unpacked extensions; it needs conversion and signing through Xcode. |
+
+**Why Chrome 120?** The stylesheet uses native CSS nesting (193 `&`-anchored
+selectors). That is the version the manifest commits to as a safe floor — on anything
+older the sheet will not parse and the app simply stays light.
+
+**On Firefox:** the manifest declares `background.service_worker`, which Firefox's MV3
+implementation does not accept — it expects an event page (`background.scripts`), and
+also wants a `browser_specific_settings.gecko.id`. The CSS and the toggle logic are
+portable; the manifest and the background entry point are what would need rewriting.
+I have not tested a Firefox port.
+
+## Install (manually, in developer mode)
+
+The extension is not on the Chrome Web Store, so it is loaded unpacked from a folder on
+disk. Takes about a minute.
+
+### 1. Get the code
+
+```bash
+git clone git@github.com:mohamed-reda98/dark_odoo_sh.git
+```
+
+Or download the ZIP from GitHub (**Code → Download ZIP**) and extract it.
+
+> **Keep the folder somewhere permanent.** Chrome loads an unpacked extension from its
+> path on disk and re-reads it on every browser start — it does not copy the files in.
+> If you move, rename or delete this folder later, the extension breaks. Don't run it
+> out of `Downloads` or `/tmp`.
+
+### 2. Open the extensions page
+
+Go to **`chrome://extensions`** — type it in the address bar, or **⋮ menu → Extensions
+→ Manage Extensions**.
+
+(Edge: `edge://extensions`. Brave: `brave://extensions`.)
+
+### 3. Turn on Developer mode
+
+Flip the **Developer mode** toggle in the **top-right corner** of that page. Three
+buttons appear below the header — *Load unpacked*, *Pack extension*, *Update*. If you
+don't see them, the toggle isn't on.
+
+### 4. Load unpacked
+
+Click **Load unpacked** and select the **`dark_odoo_sh` folder itself** — the one that
+contains `manifest.json` directly.
+
+> Select the folder, not a file inside it, and not a parent folder. If Chrome says
+> *"Manifest file is missing or unreadable"*, you picked the wrong level.
+
+### 5. Check it loaded
+
+An **Odoo.sh Dark** card appears on the extensions page with no errors, and a crescent
+icon appears in the toolbar. Click the puzzle-piece icon and **pin** it — you'll want
+the button reachable, since it *is* the on/off switch.
+
+### 6. Try it
+
+Open any project on [odoo.sh](https://www.odoo.sh/project). It should be dark
+immediately, on the first frame, with no flash of white.
+
+### Updating
+
+```bash
+git pull
+```
+
+Then return to `chrome://extensions` and click the **reload** ↻ icon on the extension's
+card. Chrome does not pick up file changes on its own.
+
+### Uninstalling
+
+**Remove** on the extension's card. Deleting the folder alone leaves a broken entry
+behind.
+
+### If something goes wrong
+
+| Symptom | Cause |
+|---|---|
+| "Manifest file is missing or unreadable" | Wrong folder selected in step 4 — pick the one containing `manifest.json`. |
+| Card loads, but odoo.sh is still white | Check the URL is under `https://www.odoo.sh/project…`; the marketing pages are deliberately excluded. |
+| Extension greyed out after a reboot | The folder was moved or deleted — re-add it with **Load unpacked**. |
+| Nothing happens on click | Open the card's **service worker** link and check the console. |
+
+## Using it — the switch
+
+Click the toolbar icon. **There is no popup — the button is the switch.** The crescent
 is teal when the theme is on and grey when it is off, and the tooltip says which.
 
 Toggling takes effect immediately in every open Odoo.sh tab, with no reload: the click
@@ -46,6 +149,13 @@ One CSS file, declared in the manifest, injected at `document_start`. No scripti
 and nothing for the theme itself to wait on — if the file is there, the page is dark on
 the first frame. The service worker exists only to handle the toolbar click; the theme
 does not depend on it having run.
+
+```
+manifest.json              declares the CSS + content script for odoo.sh/project*
+src/theme/odoo-sh-dark.css the theme — one gated, nested stylesheet
+src/content/toggle.js      reads storage, flips the gate attribute on <html>
+src/background/            the toolbar click handler and icon state
+```
 
 The whole stylesheet is nested under `html:not([data-odoo-sh-dark="off"])`. That single
 gate does two jobs:
@@ -86,11 +196,19 @@ Odoo colours a build card by painting the card its status colour and laying a
 opacity keeps the mechanism intact, so green, red and orange builds still read at a
 glance — as tints on dark instead of tints on light.
 
+## Permissions
+
+`storage` — the only one. It holds a single boolean: whether the theme is on. There is
+no host permission beyond the `odoo.sh/project*` match needed to inject the stylesheet,
+no network access, and nothing is collected or sent anywhere.
+
 ## Tests
 
 ```
 node test/theme.test.js
 ```
+
+No build step and no dependencies — plain Node.
 
 Almost no logic to unit-test, so the tests guard the seams instead — the places where
 two files have to agree and nothing at runtime says otherwise when they don't:
