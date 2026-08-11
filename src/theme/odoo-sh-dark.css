@@ -1,0 +1,959 @@
+/*
+ * Odoo.sh Dark
+ *
+ * Odoo.sh is already half dark: the top navbar (#62495B), the branch sidebar and the
+ * log viewer (#22262C), the tab strip (#32373F) and the shell (black) all ship dark
+ * from Odoo. What is white is everything in between — the branch right panel, the
+ * build cards, settings, status, history, dialogs and the projects list.
+ *
+ * So this theme does not invent a palette. It extends the one Odoo.sh already uses
+ * (#22262C / #32373F / #3A404A, the `sh-bg-blue-*` family) down into the content
+ * panes, and keeps the teal (#00bab7) and Odoo purple (#714B67) accents.
+ *
+ * Two different asset bundles have to be covered:
+ *   paas_master.paas_app_assets  the project app (branches, builds, status, settings).
+ *                                Bootstrap 5.3 compiled with an empty variable prefix,
+ *                                so `--body-bg`, `--card-bg`, `--dropdown-bg` … are
+ *                                real knobs and most of the app follows them.
+ *   web.assets_frontend          the marketing site and the /project list. Bootstrap 4
+ *                                with hard-coded colours; every surface needs a rule.
+ *
+ * Everything is nested under `html:not([data-odoo-sh-dark="off"])` for two reasons:
+ * it is one gate for the whole sheet (see src/content/toggle.js), and it adds the bit
+ * of specificity needed to win against page rules — Chrome injects content-script CSS
+ * *before* the page's own stylesheets, so an equal-specificity rule of ours would lose.
+ * Where Odoo used `!important`, we have to as well.
+ */
+
+html:not([data-odoo-sh-dark="off"]) {
+  /* Native widgets, scrollbars and form controls follow this on their own. */
+  color-scheme: dark;
+
+  --osd-bg-0: #191c21; /* page background, below everything */
+  --osd-bg-1: #22262c; /* panels — Odoo's own sh-bg-blue-darker */
+  --osd-bg-2: #282d34; /* cards, dropdowns, modals */
+  --osd-bg-3: #32373f; /* raised: hover, table heads — sh-bg-blue-dark */
+  --osd-bg-4: #3a404a; /* inputs, active rows — sh-bg-blue */
+
+  --osd-line: #363c45;
+  --osd-line-strong: #4a515c;
+
+  --osd-fg: #d5d9e0;
+  --osd-fg-strong: #f2f4f7;
+  --osd-fg-muted: #98a0ac;
+  --osd-fg-dim: #767d89;
+
+  --osd-link: #3fbfc6; /* #017e84 raised out of the dark */
+  --osd-link-hover: #6fdce2;
+  --osd-primary: #a8809b; /* #714B67 raised out of the dark */
+  --osd-accent: #00bab7;
+
+  --osd-success: #41c060;
+  --osd-warning: #e8a13c;
+  --osd-danger: #e8737f;
+  --osd-info: #7ba7f0;
+
+  /* ---- Bootstrap 5 root palette (the project app) -------------------------
+   * These are the variables the app bundle actually reads; overriding them here
+   * recolours body text, borders, tables, dropdowns and form controls at once.
+   */
+  --body-bg: var(--osd-bg-0);
+  --body-bg-rgb: 25, 28, 33;
+  --body-color: var(--osd-fg);
+  --body-color-rgb: 213, 217, 224;
+  --emphasis-color: var(--osd-fg-strong);
+  --emphasis-color-rgb: 242, 244, 247;
+  --secondary-color: var(--osd-fg-muted);
+  --secondary-bg: var(--osd-bg-3);
+  --tertiary-color: var(--osd-fg-dim);
+  --tertiary-bg: var(--osd-bg-1);
+  --border-color: var(--osd-line);
+  --border-color-translucent: rgba(255, 255, 255, 0.12);
+  --link-color: var(--osd-link);
+  --link-color-rgb: 63, 191, 198;
+  --link-hover-color: var(--osd-link-hover);
+  --link-hover-color-rgb: 111, 220, 226;
+  --code-color: #e88bb4;
+  --highlight-color: var(--osd-fg-strong);
+  --highlight-bg: #4a3d15;
+  --heading-color: var(--osd-fg-strong);
+
+  /* Subtle / emphasis pairs — Bootstrap's tinted backgrounds, re-derived dark. */
+  --primary-bg-subtle: #2f2530;
+  --primary-border-subtle: #4d3d48;
+  --primary-text-emphasis: var(--osd-primary);
+  --secondary-bg-subtle: #262b31;
+  --secondary-border-subtle: #3b414a;
+  --secondary-text-emphasis: var(--osd-fg-muted);
+  --success-bg-subtle: #16301d;
+  --success-border-subtle: #2a5636;
+  --success-text-emphasis: var(--osd-success);
+  --info-bg-subtle: #172736;
+  --info-border-subtle: #2c4666;
+  --info-text-emphasis: var(--osd-info);
+  --warning-bg-subtle: #33260d;
+  --warning-border-subtle: #5c451a;
+  --warning-text-emphasis: var(--osd-warning);
+  --danger-bg-subtle: #331a1e;
+  --danger-border-subtle: #5c3037;
+  --danger-text-emphasis: var(--osd-danger);
+  --light-bg-subtle: var(--osd-bg-2);
+  --light-border-subtle: var(--osd-line);
+  --light-text-emphasis: var(--osd-fg);
+  --dark-bg-subtle: var(--osd-bg-1);
+  --dark-border-subtle: var(--osd-line-strong);
+  --dark-text-emphasis: var(--osd-fg);
+
+  --box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.5);
+  --box-shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.4);
+  --box-shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.6);
+  --box-shadow-inset: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+
+  --log-viewer-border-color: #4a515c;
+
+  /* ======================================================================
+   * 1. Page level
+   * ==================================================================== */
+
+  & body {
+    background-color: var(--osd-bg-0);
+    color: var(--osd-fg);
+  }
+
+  /* The marketing/legacy bundle hard-codes these on <body> and on utilities. */
+  & .bg-white,
+  & .bg-light {
+    background-color: var(--osd-bg-2) !important;
+    color: var(--osd-fg) !important;
+    --background-color: var(--osd-bg-2);
+  }
+
+  & .bg-100 {
+    background-color: var(--osd-bg-1) !important;
+    color: var(--osd-fg) !important;
+    --background-color: var(--osd-bg-1);
+  }
+
+  & .bg-200 {
+    background-color: var(--osd-bg-3) !important;
+    color: var(--osd-fg) !important;
+    --background-color: var(--osd-bg-3);
+  }
+
+  & .bg-300 {
+    background-color: var(--osd-bg-4) !important;
+    color: var(--osd-fg) !important;
+    --background-color: var(--osd-bg-4);
+  }
+
+  /* Translucent whites — the projects list builds its cards out of these. Kept
+   * translucent so the tint stays a tint, just of light on dark instead of dark on
+   * light. */
+  & .bg-white-25 {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+  }
+
+  & .bg-white-50 {
+    background-color: rgba(255, 255, 255, 0.07) !important;
+    color: var(--osd-fg) !important;
+  }
+
+  & .bg-white-75 {
+    background-color: rgba(255, 255, 255, 0.09) !important;
+    color: var(--osd-fg) !important;
+  }
+
+  & .bg-white-85 {
+    background-color: rgba(255, 255, 255, 0.11) !important;
+    color: var(--osd-fg) !important;
+  }
+
+  & .text-muted,
+  &.odoo_sh .text-muted,
+  & .odoo_sh .text-muted {
+    color: var(--osd-fg-muted) !important;
+    --color: var(--osd-fg-muted);
+  }
+
+  & .text-dark,
+  & .text-black,
+  & .text-900,
+  & .text-800,
+  & .text-700 {
+    color: var(--osd-fg) !important;
+    --color: var(--osd-fg);
+  }
+
+  /* `.text-dark` also exists to sit *on* Bootstrap's saturated yellows and cyans,
+   * which stay light here. Lightening it there would read at 1.2:1. */
+  & .bg-warning.text-dark,
+  & .bg-info.text-dark,
+  & .badge.bg-warning,
+  & .badge.bg-info {
+    color: #17141a !important;
+    --color: #17141a;
+  }
+
+  & .text-secondary {
+    color: var(--osd-fg-muted) !important;
+    --color: var(--osd-fg-muted);
+  }
+
+  /* Status text was picked for contrast against white; on #282d34 the same greens
+   * and reds sit around 4.5:1. These are the same hues, lifted. */
+  & .text-success {
+    color: var(--osd-success) !important;
+    --color: var(--osd-success);
+  }
+
+  & .text-danger {
+    color: var(--osd-danger) !important;
+    --color: var(--osd-danger);
+  }
+
+  & .text-warning {
+    color: var(--osd-warning) !important;
+    --color: var(--osd-warning);
+  }
+
+  & .text-info {
+    color: var(--osd-info) !important;
+    --color: var(--osd-info);
+  }
+
+  /* Links need no rule of their own: the app bundle's `a` reads --link-color-rgb.
+   * A blanket `a` override here would also repaint the branch sidebar, whose links
+   * are deliberately grey-on-dark. */
+
+  & hr {
+    border-color: var(--osd-line);
+  }
+
+  & ::selection {
+    background: rgba(0, 186, 183, 0.35);
+  }
+
+  /* Odoo.sh paints its own scrollbars, and paints the track light grey. */
+  & ::-webkit-scrollbar-track,
+  & ::-webkit-scrollbar-corner {
+    background: var(--osd-bg-1) !important;
+  }
+
+  & ::-webkit-scrollbar-thumb {
+    background: var(--osd-line-strong) !important;
+  }
+
+  & ::-webkit-scrollbar-thumb:hover {
+    background: #5c6470 !important;
+  }
+
+  /* ======================================================================
+   * 2. Bootstrap components
+   * ==================================================================== */
+
+  /* The variables are what the app bundle reads; the literal background is for the
+   * legacy bundle, which predates them and hard-codes white. */
+  & .card {
+    --card-bg: var(--osd-bg-2);
+    --card-color: var(--osd-fg);
+    --card-cap-bg: rgba(255, 255, 255, 0.03);
+    --card-border-color: var(--osd-line);
+    background-color: var(--osd-bg-2);
+    border-color: var(--osd-line);
+  }
+
+  & .card-header,
+  & .card-footer {
+    background-color: rgba(255, 255, 255, 0.03);
+    border-color: var(--osd-line);
+  }
+
+  /* Odoo lays a 90%-opaque white over every `.card-body` on the site — globally and
+   * with `!important`, in both bundles — which is also how the builds page tints a
+   * card: paint the card its status colour, then wash it out. Swapping that white for
+   * a dark of the same opacity keeps the mechanism, and the tint, intact. The rule has
+   * to stay as global as Odoo's or every other card body reverts to white. */
+  & .o_card_footer,
+  & .card-body {
+    background-color: rgba(30, 34, 40, 0.86) !important;
+    color: var(--osd-fg) !important;
+  }
+
+  & .dropdown-menu {
+    --dropdown-bg: var(--osd-bg-2);
+    --dropdown-color: var(--osd-fg);
+    --dropdown-border-color: var(--osd-line);
+    --dropdown-divider-bg: var(--osd-line);
+    --dropdown-link-color: var(--osd-fg);
+    --dropdown-link-hover-color: var(--osd-fg-strong);
+    --dropdown-link-hover-bg: rgba(255, 255, 255, 0.08);
+    --dropdown-link-active-color: var(--osd-fg-strong);
+    --dropdown-link-disabled-color: var(--osd-fg-dim);
+    --dropdown-header-color: var(--osd-fg-muted);
+    --dropdown-box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.5);
+    /* legacy bundle */
+    background-color: var(--osd-bg-2);
+    color: var(--osd-fg);
+    border-color: var(--osd-line);
+  }
+
+  & .dropdown-item {
+    color: var(--osd-fg);
+  }
+
+  & .dropdown-item:hover,
+  & .dropdown-item:focus {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: var(--osd-fg-strong);
+  }
+
+  & .dropdown-divider {
+    border-top-color: var(--osd-line);
+  }
+
+  & .modal {
+    --modal-bg: var(--osd-bg-2);
+    --modal-color: var(--osd-fg);
+    --modal-border-color: var(--osd-line);
+    --modal-header-border-color: var(--osd-line);
+    --modal-footer-border-color: var(--osd-line);
+  }
+
+  & .modal-content {
+    background-color: var(--osd-bg-2);
+    color: var(--osd-fg);
+  }
+
+  & .modal-backdrop {
+    --backdrop-bg: #000;
+    --backdrop-opacity: 0.7;
+  }
+
+  & .modal .loading {
+    background-color: rgba(0, 0, 0, 0.5);
+  }
+
+  & .popover {
+    --popover-bg: var(--osd-bg-3);
+    --popover-border-color: var(--osd-line-strong);
+    --popover-header-bg: var(--osd-bg-4);
+    --popover-header-color: var(--osd-fg-strong);
+    --popover-body-color: var(--osd-fg);
+  }
+
+  & .o-tooltip,
+  & .o-tooltip + .popover-arrow {
+    --tooltip-bg: var(--osd-bg-4);
+    --popover-bg: var(--osd-bg-4);
+    color: var(--osd-fg);
+  }
+
+  & .tooltip {
+    --tooltip-bg: var(--osd-bg-4);
+    --tooltip-color: var(--osd-fg-strong);
+  }
+
+  & .list-group {
+    --list-group-bg: var(--osd-bg-2);
+    --list-group-color: var(--osd-fg);
+    --list-group-border-color: var(--osd-line);
+    --list-group-action-hover-bg: var(--osd-bg-3);
+    --list-group-disabled-bg: var(--osd-bg-2);
+    --list-group-disabled-color: var(--osd-fg-dim);
+    --list-group-action-color: var(--osd-fg);
+    --list-group-action-hover-color: var(--osd-fg-strong);
+    --list-group-action-active-bg: var(--osd-bg-4);
+    --list-group-action-active-color: var(--osd-fg-strong);
+  }
+
+  & .table {
+    --table-color: var(--osd-fg);
+    --table-border-color: var(--osd-line);
+    --table-striped-bg: rgba(255, 255, 255, 0.025);
+    --table-striped-color: var(--osd-fg);
+    --table-hover-bg: rgba(255, 255, 255, 0.055);
+    --table-hover-color: var(--osd-fg-strong);
+    --table-active-bg: rgba(255, 255, 255, 0.08);
+    --table-active-color: var(--osd-fg-strong);
+  }
+
+  & .table-light {
+    --table-bg: var(--osd-bg-3);
+    --table-color: var(--osd-fg);
+    --table-border-color: var(--osd-line-strong);
+    --table-striped-bg: #363b44;
+    --table-striped-color: var(--osd-fg);
+    --table-hover-bg: var(--osd-bg-4);
+    --table-hover-color: var(--osd-fg-strong);
+    --table-active-bg: var(--osd-bg-4);
+    --table-active-color: var(--osd-fg-strong);
+  }
+
+  & thead th {
+    color: var(--osd-fg-strong);
+  }
+
+  /* Legacy bundle: table rules there draw their own #DEE2E6 lines. */
+  & .table td,
+  & .table th,
+  & .table thead th,
+  & .table tbody + tbody {
+    border-color: var(--osd-line);
+  }
+
+  & .table .thead-light th {
+    color: var(--osd-fg);
+    background-color: var(--osd-bg-3);
+    border-color: var(--osd-line-strong);
+  }
+
+  & .form-control,
+  & .form-select,
+  & .input-group-text {
+    background-color: var(--osd-bg-1);
+    color: var(--osd-fg);
+    border-color: var(--osd-line-strong);
+  }
+
+  & .form-control:focus,
+  & .form-select:focus {
+    background-color: var(--osd-bg-1);
+    color: var(--osd-fg-strong);
+    border-color: var(--osd-accent);
+  }
+
+  & .form-control::placeholder {
+    color: var(--osd-fg-dim);
+  }
+
+  & .form-control:disabled,
+  & .form-control[readonly] {
+    background-color: var(--osd-bg-2);
+    color: var(--osd-fg-muted);
+  }
+
+  & .form-check-input {
+    background-color: var(--osd-bg-1);
+    border-color: var(--osd-line-strong);
+  }
+
+  & .form-check-input:checked {
+    background-color: var(--osd-primary);
+    border-color: var(--osd-primary);
+  }
+
+  & .form-switch.o_switch_toggle .form-check-input,
+  & .form-switch.o_switch_toggle .form-check-input:checked {
+    background-color: var(--osd-bg-4);
+  }
+
+  & .btn-light,
+  & .btn-fill-light,
+  &.odoo_sh .btn-light,
+  & .odoo_sh .btn-light {
+    --btn-bg: var(--osd-bg-3);
+    --btn-color: var(--osd-fg);
+    --btn-border-color: var(--osd-line-strong);
+    --btn-hover-bg: var(--osd-bg-4);
+    --btn-hover-color: var(--osd-fg-strong);
+    --btn-hover-border-color: var(--osd-line-strong);
+    --btn-active-bg: var(--osd-bg-4);
+    --btn-active-color: var(--osd-fg-strong);
+    --btn-disabled-bg: var(--osd-bg-2);
+    --btn-disabled-color: var(--osd-fg-dim);
+    --btn-disabled-border-color: var(--osd-line);
+    border-color: var(--osd-line-strong);
+  }
+
+  & .btn-secondary,
+  & .btn-fill-secondary {
+    --btn-bg: var(--osd-bg-3);
+    --btn-color: var(--osd-fg);
+    --btn-border-color: var(--osd-line-strong);
+    --btn-hover-bg: var(--osd-bg-4);
+    --btn-hover-color: var(--osd-fg-strong);
+    --btn-active-bg: var(--osd-bg-4);
+    --btn-disabled-bg: var(--osd-bg-2);
+    --btn-disabled-color: var(--osd-fg-dim);
+  }
+
+  & .btn-outline-secondary,
+  & .btn-outline-light,
+  & .btn-outline-dark {
+    --btn-color: var(--osd-fg);
+    --btn-border-color: var(--osd-line-strong);
+    --btn-hover-bg: var(--osd-bg-3);
+    --btn-hover-color: var(--osd-fg-strong);
+    --btn-hover-border-color: var(--osd-line-strong);
+    --btn-active-bg: var(--osd-bg-4);
+    --btn-active-color: var(--osd-fg-strong);
+  }
+
+  & .btn-link {
+    --btn-color: var(--osd-link);
+    --btn-hover-color: var(--osd-link-hover);
+  }
+
+  & .btn-close {
+    filter: invert(1) grayscale(1) brightness(1.6);
+  }
+
+  & .nav-tabs {
+    --nav-tabs-border-color: var(--osd-line);
+    --nav-tabs-link-active-color: var(--osd-fg-strong);
+    --nav-tabs-link-hover-border-color: var(--osd-bg-3) var(--osd-bg-3) var(--osd-line);
+    --nav-tabs-link-active-border-color: var(--osd-line) var(--osd-line) transparent;
+  }
+
+  & .nav-link {
+    --nav-link-color: var(--osd-fg);
+    --nav-link-hover-color: var(--osd-fg-strong);
+    --nav-link-disabled-color: var(--osd-fg-dim);
+  }
+
+  & .o_notebook .nav {
+    background-color: var(--osd-bg-1);
+  }
+
+  & .breadcrumb {
+    --breadcrumb-bg: transparent;
+    --breadcrumb-divider-color: var(--osd-fg-dim);
+    --breadcrumb-item-active-color: var(--osd-fg-strong);
+  }
+
+  & .page-link {
+    --pagination-bg: var(--osd-bg-2);
+    --pagination-color: var(--osd-fg);
+    --pagination-border-color: var(--osd-line);
+    --pagination-hover-bg: var(--osd-bg-3);
+    --pagination-hover-color: var(--osd-fg-strong);
+    --pagination-hover-border-color: var(--osd-line-strong);
+    --pagination-focus-bg: var(--osd-bg-3);
+    --pagination-disabled-bg: var(--osd-bg-1);
+    --pagination-disabled-color: var(--osd-fg-dim);
+    --pagination-disabled-border-color: var(--osd-line);
+  }
+
+  & .accordion {
+    --accordion-bg: var(--osd-bg-2);
+    --accordion-color: var(--osd-fg);
+    --accordion-border-color: var(--osd-line);
+    --accordion-btn-bg: var(--osd-bg-2);
+    --accordion-btn-color: var(--osd-fg);
+    --accordion-active-bg: var(--osd-bg-3);
+    --accordion-active-color: var(--osd-fg-strong);
+    --accordion-btn-icon-transform: rotate(-180deg);
+  }
+
+  & .accordion-button::after {
+    filter: invert(1) brightness(1.6);
+  }
+
+  & .progress {
+    --progress-bg: var(--osd-bg-3);
+  }
+
+  & .badge.bg-light,
+  & .badge.bg-white,
+  & .badge.bg-100,
+  & .badge.bg-200 {
+    color: var(--osd-fg) !important;
+  }
+
+  & code {
+    color: var(--code-color);
+  }
+
+  & pre,
+  & kbd {
+    background-color: var(--osd-bg-1);
+    color: var(--osd-fg);
+  }
+
+  & .o_model_field_selector > .o_model_field_selector_value > .o_model_field_selector_chain_part {
+    background: var(--osd-bg-3);
+  }
+
+  & .o_select_menu_menu .o_select_menu_sticky.o_select_menu_item.focus {
+    background: var(--osd-bg-4) !important;
+  }
+
+  /* Odoo's toast notifications. */
+  & .o_notification {
+    background-color: var(--osd-bg-3);
+    color: var(--osd-fg);
+    border-color: var(--osd-line-strong);
+  }
+
+  /* ======================================================================
+   * 3. Odoo.sh chrome — already dark, only the seams need work
+   * ==================================================================== */
+
+  & .o_branches_left_panel .navbar .navbar-collapse {
+    border-color: var(--osd-line-strong);
+  }
+
+  & .o_branches_searchbar .form-control,
+  & .o_branches_searchbar .o_branches_searchbar_icon {
+    background-color: var(--osd-bg-1);
+    color: var(--osd-fg);
+  }
+
+  /* Muted, not dim: this is branch status text, and --osd-fg-dim lands under AA. */
+  & .o_branch_no_build {
+    color: var(--osd-fg-muted);
+  }
+
+  & .o_branch_success {
+    color: var(--osd-success);
+  }
+
+  & .o_branch_warning {
+    color: var(--osd-warning);
+  }
+
+  & .o_branch_failed {
+    color: var(--osd-danger);
+  }
+
+  & .o_sh_link_text:hover {
+    color: var(--osd-primary);
+  }
+
+  /* ======================================================================
+   * 4. Branches page — the big white pane
+   * ==================================================================== */
+
+  & .o_branches_right_panel {
+    background: var(--osd-bg-0);
+    color: var(--osd-fg);
+  }
+
+  & .o_branch_main_content,
+  & .o_branch_main_view {
+    background-color: transparent;
+  }
+
+  /* Git command bar under the branch header. */
+  & .o_git_command,
+  & .o_git_command input,
+  & .o_git_command .form-control {
+    background-color: var(--osd-bg-1);
+    color: var(--osd-fg);
+    border-color: var(--osd-line);
+  }
+
+  /* --- history / tracking timeline --- */
+
+  & .o_branch_history .o_sh_tracking_history:before {
+    background: var(--osd-line);
+  }
+
+  & .o_branch_history .o_sh_tracking_icon .gi,
+  & .o_branch_history .o_sh_tracking_icon .fa-stack {
+    background: var(--osd-bg-2);
+    color: var(--osd-fg-muted);
+  }
+
+  & .o_branch_history .o_tracking {
+    background-color: var(--osd-bg-2);
+    border-color: var(--osd-line);
+    color: var(--osd-fg);
+  }
+
+  & .o_branch_history .o_tracking:hover {
+    background-color: var(--osd-bg-3);
+    border-color: var(--osd-line-strong);
+  }
+
+  & .o_branch_history .o_tracking:hover .o_sh_tracking_icon .gi {
+    color: var(--osd-fg-strong);
+  }
+
+  & .o_branch_history .o_tracking:hover + .o_tracking,
+  & .o_branch_history .js_history_item + .js_history_item {
+    border-top-color: var(--osd-line);
+  }
+
+  & .o_branch_history .o_tracking_commit,
+  & .o_branch_history .o_tracking_commit_body,
+  & .o_branch_history .o_tracking_commit_msg {
+    background-color: var(--osd-bg-1);
+    color: var(--osd-fg);
+    border-color: var(--osd-line);
+  }
+
+  & .o_branch_history .o_tracking_commits_more_link:hover {
+    color: var(--osd-fg-strong) !important;
+  }
+
+  & .o_branch_history .page-item.active > a {
+    background-color: var(--osd-primary);
+    border-color: var(--osd-primary);
+    color: #17141a;
+  }
+
+  /* --- backups tab --- */
+
+  & .o_branch_backups_item.o_backup_selectable.selected {
+    background-color: var(--osd-bg-3);
+  }
+
+  & .o_backup_restore_type div {
+    border-color: var(--osd-line-strong);
+    background-color: var(--osd-bg-2);
+  }
+
+  & .o_backup_restore_type div.selected {
+    background-color: var(--osd-bg-4);
+  }
+
+  & div[name="show_backup_import"][disabled] {
+    color: var(--osd-fg-dim) !important;
+  }
+
+  /* ======================================================================
+   * 5. Builds page
+   * ==================================================================== */
+
+  & .o_builds_view .o_builds_card {
+    box-shadow: 0 -1px 0 0 var(--osd-line);
+  }
+
+  & .o_builds_view .o_builds_card .o_build_support_dropdown {
+    background-color: rgba(30, 34, 40, 0.85) !important;
+  }
+
+  & .o_builds_view .o_builds_card .o_builds_info pre {
+    background: rgba(0, 0, 0, 0.28) !important;
+    color: var(--osd-fg);
+  }
+
+  & .o_builds_view .o_sh_build_killed {
+    border-right-color: var(--osd-line-strong) !important;
+    box-shadow: inset -12px 0 16px -16px rgba(154, 156, 165, 0.5);
+  }
+
+  & .o_builds_card.active {
+    border-color: var(--osd-accent);
+  }
+
+  & .o_builds_view .o_builds_card.o_dropped {
+    background: #0d0f12;
+  }
+
+  /* ======================================================================
+   * 6. Status, settings, search tables
+   * ==================================================================== */
+
+  & .o_sh_indicator {
+    background-color: #4a3244;
+  }
+
+  & .o_settings_wrapper,
+  & .o_branch_settings_wrapper {
+    color: var(--osd-fg);
+  }
+
+  & .o_branch_settings_wrapper hr,
+  & .o_settings_wrapper hr {
+    border-top-color: var(--osd-line);
+  }
+
+  & .o_branch_settings_wrapper .o_github_search_box .form-control,
+  & .o_settings_wrapper .o_github_search_box .form-control {
+    border-color: var(--osd-line-strong);
+  }
+
+  & .o_branch_settings_wrapper .o_github_search_result,
+  & .o_settings_wrapper .o_github_search_result {
+    background-color: var(--osd-bg-2);
+    box-shadow: 0 6px 10px 0 rgba(0, 0, 0, 0.5), 0 2px 2px 0 rgba(0, 0, 0, 0.3);
+  }
+
+  & .o_branch_settings_wrapper .o_github_search_result li:hover,
+  & .o_branch_settings_wrapper .o_github_search_result li.o_selected,
+  & .o_settings_wrapper .o_github_search_result li:hover,
+  & .o_settings_wrapper .o_github_search_result li.o_selected {
+    background: var(--osd-bg-4);
+  }
+
+  & .o_settings_slider .slider-tick-dot:before {
+    background: var(--osd-line-strong);
+  }
+
+  & .o_settings_slider .slider-tick-label {
+    color: var(--osd-fg-muted);
+  }
+
+  & .o_settings_slider .slider-tick-wrapper.active .slider-tick-dot:before {
+    background-color: var(--osd-primary);
+  }
+
+  & .o_settings_slider .slider-tick-wrapper.active .slider-tick-label {
+    color: var(--osd-fg-strong);
+  }
+
+  & .search_table .btn-secondary {
+    background-color: var(--osd-bg-3);
+    border-color: var(--osd-line-strong);
+    color: var(--osd-link);
+  }
+
+  & .search_table .btn-secondary:hover {
+    background-color: var(--osd-bg-4);
+    border-color: var(--osd-link);
+    color: var(--osd-link-hover);
+  }
+
+  & .search_table .btn-primary {
+    background-color: #01666b;
+    border-color: #01666b;
+  }
+
+  & .search_table table tr:hover {
+    background-color: rgba(0, 186, 183, 0.09) !important;
+  }
+
+  & .search_table .table-striped tbody tr:nth-of-type(odd) {
+    background-color: rgba(255, 255, 255, 0.025);
+  }
+
+  /* ======================================================================
+   * 7. Mail viewer, shell, log viewer
+   * ==================================================================== */
+
+  & .o_branch_mail {
+    background-color: var(--osd-bg-0);
+    color: var(--osd-fg);
+  }
+
+  & .o_branch_mail .paas-master-mail .paas-master-message-display.o_sh_has_message {
+    background-color: var(--osd-bg-1);
+    border-top-color: var(--osd-line);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+  }
+
+  & .o_branch_mail table.table.table-condensed.paas-master-table-messages {
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+  }
+
+  & .o_branch_mail table.table.table-condensed.paas-master-table-messages td a {
+    color: var(--osd-link);
+  }
+
+  & .o_branch_mail table.table.table-condensed.paas-master-table-messages > thead > tr:last-child > td,
+  & .o_branch_mail table.table.table-condensed.paas-master-table-messages > tbody > tr:last-child > td {
+    border-bottom-color: var(--osd-line);
+  }
+
+  & .o_branch_mail .paas-master-message-headers .paas-master-collapse-title button,
+  & .o_branch_mail .paas-master-message-headers .paas-master-collapse-title button.collapsed,
+  & .o_branch_mail .paas-master-message-headers .paas-master-collapse-title button:before,
+  & .o_branch_mail .paas-master-message-headers #paas-master-collapse-content.in {
+    background-color: var(--osd-bg-2);
+    border-color: var(--osd-line);
+    color: var(--osd-fg);
+  }
+
+  & .o_branch_mail .paas-master-message-headers .paas-master-collapse-title button i {
+    color: var(--osd-fg);
+  }
+
+  & .o_branch_mail .nav-tabs .nav-link.active.o_navlink_html {
+    background: var(--osd-bg-1);
+  }
+
+  & .o_branch_mail .tab-content pre {
+    background-color: var(--osd-bg-1);
+    color: var(--osd-fg);
+  }
+
+  /* The rendered mail itself is the sender's own HTML — leave it on white paper
+   * rather than half-inverting it into something unreadable. */
+  & .o_branch_mail .tab-content .paas-master-message-html.active {
+    border-color: var(--osd-line-strong);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+  }
+
+  & .o_log_viewer .o_bottom_button:hover {
+    border-color: var(--osd-line-strong);
+  }
+
+  /* ======================================================================
+   * 8. Dialogs: project creation timeline, changelog, import
+   * ==================================================================== */
+
+  & .timeline ul.checkout-bar {
+    background-color: var(--osd-bg-3);
+    box-shadow: inset 2px 2px 2px 0 rgba(0, 0, 0, 0.35);
+  }
+
+  & .timeline ul.checkout-bar li {
+    color: var(--osd-fg-dim);
+  }
+
+  & .timeline ul.checkout-bar li.active {
+    color: var(--osd-fg-strong);
+  }
+
+  & .timeline ul.checkout-bar li.visited,
+  & .timeline ul.checkout-bar li.visited a {
+    color: var(--osd-primary);
+  }
+
+  & .timeline ul.checkout-bar .timeline-identifier {
+    border-color: var(--osd-bg-2);
+  }
+
+  /* ======================================================================
+   * 9. Projects list and marketing pages (legacy Bootstrap 4 bundle)
+   * ==================================================================== */
+
+  & .o_sh_projects_layout,
+  & .o_sh_my_projects,
+  & .o_project_container {
+    background-color: var(--osd-bg-0);
+    color: var(--osd-fg);
+  }
+
+  & .o_sh_my_projects #o_sh_projects_banner {
+    filter: brightness(0.6) saturate(0.85);
+  }
+
+  & .o_project_card {
+    background-color: var(--osd-bg-2);
+    border-color: var(--osd-line);
+    color: var(--osd-fg);
+  }
+
+  & .o_project_card .card-body,
+  & .o_project_card .o_card_footer {
+    background-color: transparent !important;
+  }
+
+  & .o_project_container .o_project_create_new .o_project_card {
+    color: var(--osd-fg-dim);
+    border-color: var(--osd-line-strong);
+    background-color: transparent;
+  }
+
+  & .o_project_container .o_project_create_new .o_project_card:hover {
+    color: var(--osd-fg-strong);
+    background-color: var(--osd-bg-2) !important;
+    border-color: var(--osd-accent);
+  }
+
+  & .o_sh_projects_search .form-control {
+    background-color: var(--osd-bg-1);
+    border-color: var(--osd-line-strong);
+    color: var(--osd-fg);
+  }
+
+  & .segments-box,
+  & .segment {
+    background-color: var(--osd-bg-2);
+    border-color: var(--osd-line);
+    color: var(--osd-fg);
+  }
+}
