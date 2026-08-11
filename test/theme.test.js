@@ -1,3 +1,10 @@
+/**
+ * Odoo.sh Dark
+ *
+ * Author: Mohamed Reda Mahfouz <mohamed.reda741@gmail.com>
+ *         Python / Odoo developer
+ */
+
 "use strict";
 
 /**

@@ -2,6 +2,8 @@
 
 A Chrome extension (Manifest V3) that gives [Odoo.sh](https://www.odoo.sh) a dark theme.
 
+**By [Mohamed Reda Mahfouz](mailto:mohamed.reda741@gmail.com)** — Python / Odoo developer
+
 ## What it does
 
 Odoo.sh is already half dark. The top navbar, the branch sidebar, the tab strip, the
@@ -232,3 +234,9 @@ white after an Odoo.sh deploy, find it with the same scan used to build this:
   .filter(([, c]) => /^rgb\((2[0-9]{2}|1[89][0-9])/.test(c))
   .map(([e]) => e.className);
 ```
+
+## Author
+
+**Mohamed Reda Mahfouz**
+Python / Odoo developer
+[mohamed.reda741@gmail.com](mailto:mohamed.reda741@gmail.com)
